@@ -70,7 +70,6 @@ Referensi ilmiah dan data lengkap dicantumkan dalam `paper/referensi.bib` serta 
 .
 ├── .gitignore
 ├── README.md
-├── STAGE12_README.md          # Dokumentasi teknis model instrumentasi
 ├── requirements.txt
 ├── paper/
 │   ├── PAPER.tex
