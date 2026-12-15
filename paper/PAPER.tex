@@ -1,0 +1,548 @@
+\documentclass[journal]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[indonesian]{babel}
+\addto\captionsindonesian{\renewcommand{\abstractname}{Abstrak}}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{url}
+\usepackage{cite}
+\usepackage{float}
+\usepackage{array}
+\usepackage{microtype}
+\renewcommand{\abstractname}{Abstrak}
+\renewcommand{\IEEEkeywordsname}{Kata Kunci}
+\sisetup{output-decimal-marker={,}, per-mode=symbol}
+\graphicspath{{../figures/}}
+\hyphenation{hid-ro-sta-tik po-li-pro-pi-le-na}
+
+\title{Analisis Gaya Apung dan Berat Semu pada Benda dalam Fluida Berdasarkan Prinsip Archimedes}
+
+\author{Abyan Faris Alana$^{1}$, Muhammad Naufal Riqulloh$^{2}$, dan Ahmad Radhy, S.Si., M.Si.$^{3}$\\
+\textit{Departemen Teknik Instrumentasi, Fakultas Vokasi, Institut Teknologi Sepuluh Nopember, Surabaya.}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\textnormal{\textit{Penelitian ini menganalisis gaya apung dan berat semu melalui dua model statis berdasarkan prinsip Archimedes. Model pertama merepresentasikan balok aluminium yang dicelupkan bertahap ke dalam air dan ditahan oleh neraca pegas, sedangkan Model kedua merepresentasikan balok polipropilena yang mengapung bebas. Kedua model menggunakan geometri balok berukuran 0,10 m $\times$ 0,05 m $\times$ 0,04 m. Model pengukuran untuk Model 1 dikembangkan secara komputasional dengan menghubungkan load cell VALCOM VS2M-10N, jembatan Wheatstone, dan ADC HX711. Gaya tarik dipetakan menjadi tegangan diferensial, kode digital 24-bit, dan estimasi gaya melalui kalibrasi dua titik. Simulasi juga mencakup zero-balance, bias, dan noise masukan ADC. Hasil fisika menunjukkan gaya apung maksimum 1,958 N dan pembacaan neraca turun dari 5,296 N menjadi 3,338 N. Pada Model 2, balok SABIC PPcompound 5521 dengan massa jenis nominal 900 kg/m$^3$ tercelup 90,16\% dengan tinggi 3,606 cm. Berdasarkan CSV simulasi, perubahan tegangan jembatan antara kondisi udara dan pencelupan penuh adalah 1,958 mV. Selisih maksimum gaya apung simulatif terhadap nilai teoretis pada 61 titik kedalaman adalah sekitar \num{1.64e-06} N. Pada skenario kalibrasi dengan zero-balance maksimum dan toleransi keluaran +0,25\%, galat pembacaan turun dari sekitar 0,51 N menjadi kurang dari $10^{-6}$ N. Simulasi 200 sampel pada kondisi pencelupan penuh menghasilkan simpangan baku sekitar \num{4.52e-5} N. Bias yang sama pada dua pembacaan saling menghilangkan dalam estimasi selisih, sedangkan bias diferensial menghasilkan galat hingga 0,10 N pada rentang skenario yang diuji. Seluruh hasil instrumentasi merupakan simulasi berdasarkan parameter datasheet dan asumsi desain, bukan pengukuran perangkat keras atau validasi eksperimental.}} 
+\end{abstract}
+
+\begin{IEEEkeywords}
+\textnormal{\textit{Prinsip Archimedes, gaya apung, berat semu, tekanan hidrostatik, Python, benda mengapung.}}
+\end{IEEEkeywords}
+
+\section{Pendahuluan}
+Interaksi antara benda dan fluida dapat diamati melalui perubahan gaya yang bekerja pada benda ketika sebagian atau seluruh volumenya tercelup. Salah satu fenomena penting dalam mekanika fluida adalah gaya apung, yaitu resultan gaya tekanan fluida yang arahnya ke atas. Besarnya gaya apung berkaitan dengan berat fluida yang dipindahkan oleh benda, sebagaimana dinyatakan dalam prinsip Archimedes \cite{openstax}.
+
+Fenomena tersebut dapat diamati pada dua keadaan yang berbeda. Pada benda yang ditahan menggunakan neraca pegas, gaya apung mengurangi besar gaya ke atas yang harus diberikan neraca untuk mempertahankan kesetimbangan. Akibatnya, pembacaan neraca atau berat semu menjadi lebih kecil, meskipun massa dan berat gravitasi benda tetap. Sementara itu, benda yang memiliki massa jenis lebih kecil daripada fluida dapat mengapung sebagian hingga gaya apung sama dengan berat benda.
+
+Penelitian ini bertujuan membangun dan menganalisis dua model statis tersebut menggunakan geometri balok yang sama. Model pertama menggunakan aluminium sebagai benda yang ditahan neraca pegas, sedangkan Model 2 menggunakan SABIC PPcompound 5521 sebagai contoh material dengan massa jenis nominal 900 kg/m$^3$. Nilai massa jenis air pada 20~$^\circ$C ditetapkan sebesar 998,207 kg/m$^3$ berdasarkan tabel massa jenis air suling bebas udara pada OIML R 49-2 \cite{OIML}. Nilai massa jenis SABIC PPcompound 5521 mengacu pada data material yang menyatakan nilai tipikal 900 kg/m$^3$ \cite{SABIC}.
+
+Penelitian De Paiva menggunakan prinsip Archimedes, kesetimbangan gaya, dan massa jenis untuk menyusun deskripsi teoretis benda yang mengapung dalam wadah sehari-hari \cite{depaiva2019}. Pembahasan tersebut relevan dengan Model 2, khususnya dalam menjelaskan hubungan antara massa jenis dan kondisi mengapung. Naylor dan Tsai membahas peran tegangan permukaan pada benda di antarmuka gas--cairan serta menunjukkan bahwa kontribusi meniskus dapat menjadi penting pada bilangan Bond rendah \cite{naylor2022}. Sementara itu, Lima menurunkan gaya fluida melalui integral permukaan tekanan dan membahas kondisi ketika benda bersentuhan dengan dinding atau dasar wadah, yang dapat menyebabkan gaya resultan berbeda dari prediksi Archimedes untuk benda yang dikelilingi fluida \cite{lima2012}.
+
+Berdasarkan cakupan tersebut, penelitian ini menempatkan dua konfigurasi kesetimbangan sebagai fokus analisis komputasional: benda yang ditahan neraca pegas dan benda yang mengapung bebas. Posisi ini tidak dimaksudkan untuk menyatakan bahwa perbandingan kedua konfigurasi belum pernah dilakukan oleh penelitian lain, melainkan untuk menyajikan keduanya dalam satu kerangka geometri balok, fluida, dan prosedur verifikasi yang konsisten.
+
+Kontribusi penelitian ini adalah penyajian perbandingan komputasional antara perubahan pembacaan neraca pegas pada benda yang ditahan dan fraksi pencelupan pada benda yang mengapung bebas. Model disusun secara sederhana agar hubungan antara massa jenis, volume fluida yang dipindahkan, gaya apung, dan kesetimbangan gaya dapat dianalisis secara kuantitatif. Penelitian tidak mengklaim kebaruan prinsip fisika dan tidak melibatkan pengujian laboratorium.
+
+\section{Landasan Teori}
+\subsection{Tekanan Hidrostatik}
+Pada fluida diam dengan massa jenis konstan, tekanan ukur pada kedalaman $h$ dari permukaan fluida dinyatakan sebagai
+\begin{equation}
+p=\rho_f g h,
+\label{eq:pressure}
+\end{equation}
+dengan $p$ adalah tekanan ukur (Pa), $\rho_f$ massa jenis fluida (kg/m$^3$), dan $g$ percepatan gravitasi (m/s$^2$). Tekanan absolut dapat dituliskan sebagai $p_{\mathrm{abs}}=p_{\mathrm{atm}}+\rho_fgh$. Dalam penelitian ini, tekanan atmosfer $p_{\mathrm{atm}}=101325$ Pa digunakan sebagai tekanan referensi. Karena tekanan atmosfer bekerja pada permukaan benda dari semua sisi yang relevan, perhitungan gaya apung menggunakan perbedaan tekanan hidrostatik relatif terhadap permukaan fluida.
+
+\subsection{Prinsip Archimedes dan Gaya Apung}
+Prinsip Archimedes menyatakan bahwa gaya apung pada benda yang berada di dalam fluida sama dengan berat fluida yang dipindahkan \cite{openstax}. Dengan demikian,
+\begin{equation}
+F_B=\rho_f g V_{\mathrm{disp}},
+\label{eq:buoyancy}
+\end{equation}
+dengan $F_B$ adalah gaya apung (N) dan $V_{\mathrm{disp}}$ volume fluida yang dipindahkan (m$^3$). Gaya apung berarah ke atas.
+
+Untuk balok dengan panjang $L$, lebar $b$, dan tinggi $H$, luas alas serta volume total masing-masing adalah
+\begin{equation}
+A=Lb,\qquad V_o=LbH=AH.
+\label{eq:geometry}
+\end{equation}
+Jika $h$ menyatakan kedalaman sisi bawah balok dari permukaan air, volume tercelup dapat dituliskan
+\begin{equation}
+V_{\mathrm{disp}}=A\min\{\max(h,0),H\}.
+\label{eq:vdisp}
+\end{equation}
+Persamaan tersebut berlaku untuk konfigurasi balok dengan sisi bawah mendatar dan orientasi tetap.
+
+\subsection{Berat Semu pada Benda yang Ditahan}
+Berat gravitasi benda adalah
+\begin{equation}
+F_g=mg=\rho_o V_o g,
+\label{eq:weight}
+\end{equation}
+dengan $m$ massa benda dan $\rho_o$ massa jenis benda. Pada Model 1, benda ditahan oleh neraca pegas. Dengan arah ke atas sebagai arah positif, kesetimbangan gaya vertikal memberikan
+\begin{equation}
+T+F_B-F_g=0.
+\label{eq:equilibrium1}
+\end{equation}
+Oleh karena itu, tegangan neraca pegas adalah
+\begin{equation}
+T=F_g-F_B.
+\label{eq:apparent}
+\end{equation}
+Dalam konfigurasi ini, pembacaan neraca pegas sama dengan berat semu. Gaya apung mengurangi gaya penahan yang perlu diberikan neraca, bukan mengurangi massa atau berat gravitasi benda. Pengaruh gaya apung udara diabaikan sehingga berat awal di udara dimodelkan sebagai $mg$.
+
+\subsection{Kesetimbangan Benda Mengapung}
+Pada benda yang mengapung bebas dan berada dalam kesetimbangan statis, gaya apung sama dengan berat benda:
+\begin{equation}
+F_B=F_g.
+\label{eq:float}
+\end{equation}
+Dengan menggunakan (\ref{eq:buoyancy}) dan (\ref{eq:weight}), diperoleh
+\begin{equation}
+\rho_f gV_{\mathrm{sub}}=\rho_o gV_o,
+\end{equation}
+sehingga fraksi volume tercelup adalah
+\begin{equation}
+\frac{V_{\mathrm{sub}}}{V_o}=\frac{\rho_o}{\rho_f}.
+\label{eq:fraction}
+\end{equation}
+Untuk balok seragam, tinggi tercelup dapat dihitung menggunakan
+\begin{equation}
+h_{\mathrm{sub}}=\frac{\rho_o}{\rho_f}H.
+\label{eq:height}
+\end{equation}
+Persamaan (\ref{eq:fraction}) dan (\ref{eq:height}) berlaku untuk benda yang mengapung sebagian dengan syarat $0<\rho_o<\rho_f$.
+
+\subsection{Pengaruh Tegangan Permukaan dan Bilangan Bond}
+Pengaruh tegangan permukaan pada antarmuka air--udara dapat diperkirakan melalui bilangan Bond, yaitu perbandingan skala gaya gravitasi terhadap gaya tegangan permukaan:
+\begin{equation}
+Bo=\frac{\Delta\rho\,g\,L_c^2}{\sigma},
+\label{eq:bond}
+\end{equation}
+dengan $\Delta\rho$ adalah perbedaan massa jenis antara air dan udara, $L_c$ panjang karakteristik, dan $\sigma$ tegangan permukaan. Untuk estimasi ini digunakan $\Delta\rho\approx\rho_f=998{,}207$ kg/m$^3$, $g=9{,}80665$ m/s$^2$, $L_c=0{,}040$ m, dan $\sigma=0{,}0728$ N/m. Diperoleh $Bo\approx215{,}1$. Nilai tersebut lebih besar dari satu dan menunjukkan bahwa skala gravitasi lebih dominan daripada skala tegangan permukaan untuk panjang karakteristik yang dipilih. Naylor dan Tsai menyebutkan bahwa pengaruh tegangan permukaan umumnya berkurang pada ukuran benda yang jauh lebih besar daripada panjang kapiler, dan memberikan $Bo$ sekitar 100 sebagai panduan praktis untuk banyak aplikasi \cite{naylor2022}. Oleh karena itu, pengabaian tegangan permukaan pada model balok berukuran 4 cm diperlakukan sebagai pendekatan orde pertama yang beralasan, bukan bukti bahwa pengaruh tegangan permukaan tepat bernilai nol. Pengaruh sudut kontak, bentuk meniskus, dan kondisi pembasahan tidak dimodelkan.
+
+\section{Metodologi Penelitian}
+\subsection{Jenis dan Pendekatan Penelitian}
+Penelitian ini merupakan pemodelan matematis dan simulasi komputasional. Persamaan fisika diturunkan dari tekanan hidrostatik, prinsip Archimedes, dan kesetimbangan gaya. Perhitungan numerik dilakukan menggunakan Python dengan pustaka NumPy. Data hasil perhitungan diekspor ke CSV oleh Python, kemudian seluruh grafik dan diagram dibuat menggunakan Gnuplot. Hasil komputasi dibandingkan dengan hasil perhitungan analitis berdasarkan persamaan model. Perbandingan ini merupakan verifikasi matematis-komputasional, bukan validasi eksperimental.
+
+Alur penelitian ditunjukkan pada Gambar~\ref{fig:flow}. Diagram tersebut merangkum tahapan dari studi literatur hingga penarikan kesimpulan.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.72\columnwidth]{diagram_alir_metodologi.png}
+\caption{Diagram alir metodologi penelitian.}
+\label{fig:flow}
+\end{figure}
+
+\subsection{Parameter dan Geometri}
+Kedua model menggunakan balok dengan geometri identik. Parameter yang digunakan ditunjukkan pada Tabel~\ref{tab:parameter}. Massa jenis air 998,207 kg/m$^3$ merupakan nilai air suling bebas udara pada 20~$^\circ$C dari tabel OIML \cite{OIML}. Massa jenis 900 kg/m$^3$ untuk SABIC PPcompound 5521 merupakan nilai tipikal pada lembar data material \cite{SABIC}. Nilai massa jenis pada rentang 500--950 kg/m$^3$ di Model 2 diperlakukan sebagai variasi parametrik matematis untuk mengamati pengaruh perubahan massa jenis, bukan sebagai sepuluh jenis material polipropilena yang berbeda.
+
+\begin{table}[!t]
+\caption{Parameter Model}
+\label{tab:parameter}
+\centering
+\footnotesize
+\begin{tabular}{lll}
+\toprule
+Parameter & Nilai & Keterangan\\
+\midrule
+$L$ & 0,1000 m & Panjang balok\\
+$b$ & 0,05000 m & Lebar balok\\
+$H$ & 0,04000 m & Tinggi balok\\
+$A$ & 0,005000 m$^2$ & Luas alas\\
+$V_o$ & 0,0002000 m$^3$ & Volume balok\\
+$g$ & 9,80665 m/s$^2$ & Gravitasi\\
+$\rho_f$ & 998,207 kg/m$^3$ & Air, 20~$^\circ$C\\
+$\rho_o$ Model 1 & 2700 kg/m$^3$ & Aluminium\\
+$\rho_o$ Model 2 & 900 kg/m$^3$ & SABIC PPcompound 5521\\
+$p_{\mathrm{atm}}$ & 101325 Pa & Tekanan atmosfer referensi\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Variabel Penelitian}
+Variabel bebas, terikat, dan kontrol untuk setiap konfigurasi dirangkum pada Tabel~\ref{tab:variabel1} dan Tabel~\ref{tab:variabel2}. Pada Model 2, variasi massa jenis merupakan variasi parametrik matematis, bukan pengujian terhadap sejumlah material yang berbeda.
+
+\begin{table}[!t]
+\caption{Variabel Penelitian Model 1}
+\label{tab:variabel1}
+\centering
+\footnotesize
+\begin{tabular}{p{0.19\columnwidth}p{0.29\columnwidth}p{0.40\columnwidth}}
+\toprule
+Jenis & Variabel & Keterangan\\
+\midrule
+Bebas & Kedalaman $h$ & 0--6 cm\\
+Terikat & $F_B$, $T$ & Gaya apung dan pembacaan neraca\\
+Kontrol & $\rho_f$, $L$, $b$, $H$, $g$, $\rho_o$ & Air, geometri, gravitasi, aluminium\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!t]
+\caption{Variabel Penelitian Model 2}
+\label{tab:variabel2}
+\centering
+\footnotesize
+\begin{tabular}{p{0.19\columnwidth}p{0.29\columnwidth}p{0.40\columnwidth}}
+\toprule
+Jenis & Variabel & Keterangan\\
+\midrule
+Bebas & $\rho_o$ & 500--950 kg/m$^3$\\
+Terikat & $V_{\mathrm{sub}}/V_o$, $h_{\mathrm{sub}}$ & Fraksi dan tinggi tercelup\\
+Kontrol & $\rho_f$, $L$, $b$, $H$, $g$ & Air, geometri, gravitasi\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Model dan Variasi Simulasi}
+Perhitungan kedua model diimplementasikan dalam program Python. Program menghasilkan data numerik dan menyimpannya dalam format CSV. Selanjutnya, data divisualisasikan menjadi empat grafik kuantitatif menggunakan Gnuplot. Konfigurasi geometris kedua model juga ditampilkan melalui visualisasi tiga dimensi yang dirender menggunakan Gnuplot. Dengan demikian, grafik kuantitatif dan visualisasi konfigurasi digunakan untuk menyajikan hasil serta representasi fisik model.
+
+Pada Model 1, balok aluminium dicelupkan dengan variasi kedalaman sisi bawah $h$ dari 0 sampai 0,060 m dengan interval 0,001 m. Gaya apung dihitung menggunakan (\ref{eq:buoyancy}) dan (\ref{eq:vdisp}), sedangkan pembacaan neraca dihitung menggunakan (\ref{eq:apparent}). Karena massa jenis aluminium lebih besar daripada massa jenis air, tegangan neraca tetap positif ketika balok tercelup seluruhnya.
+
+Pada Model 2, balok dianggap mengapung bebas. Massa jenis benda divariasikan dari 500 sampai 950 kg/m$^3$ dengan interval 50 kg/m$^3$. Setiap nilai memenuhi syarat lebih kecil daripada massa jenis air, sehingga fraksi volume dan tinggi tercelup dihitung menggunakan (\ref{eq:fraction}) dan (\ref{eq:height}). Nilai nominal SABIC PPcompound 5521 sebesar 900 kg/m$^3$ ditandai sebagai titik acuan material pada variasi tersebut.
+
+Visualisasi tiga dimensi konfigurasi kedua model ditunjukkan pada Gambar~\ref{fig:fbd1} dan Gambar~\ref{fig:fbd2}. Pada Model 1, balok aluminium ditampilkan pada kedalaman sisi bawah $h=0{,}020$ m, dengan vektor tegangan neraca dan gaya apung ke atas serta gaya berat ke bawah. Pada Model 2, visualisasi memperlihatkan balok polipropilena yang mengapung dengan bagian volume tercelup sebesar 90,16\%. Kedua visualisasi menunjukkan geometri benda, bidang permukaan air, dan arah gaya yang relevan terhadap kesetimbangan statis.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.88\textwidth,keepaspectratio]{visualisasi_3d_model_1.png}
+\caption{Visualisasi tiga dimensi balok aluminium yang ditahan neraca pegas pada kedalaman sisi bawah $h=0{,}020$ m.}
+\label{fig:fbd1}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.88\textwidth,keepaspectratio]{visualisasi_3d_model_2.png}
+\caption{Visualisasi tiga dimensi balok SABIC PPcompound 5521 yang mengapung bebas dengan fraksi volume tercelup 90,16\%.}
+\label{fig:fbd2}
+\end{figure*}
+
+\subsection{Rantai Pengukuran Instrumentasi Model 1}
+Model instrumentasi diterapkan hanya pada Model 1 karena gaya tarik neraca dapat direpresentasikan sebagai masukan load cell. Rantai pengukuran yang dimodelkan adalah balok aluminium, load cell VALCOM VS2M-10N, jembatan Wheatstone, penguat dan ADC HX711, data digital, kalibrasi, kemudian estimasi gaya apung. Hubungan ini merupakan rancangan konseptual dan matematis; sambungan fisik maupun kompatibilitas aktual antarkomponen tidak diuji.
+
+\begin{figure}[!t]
+\centering
+\setlength{\fboxsep}{5pt}
+\begin{tabular}{c}
+\fbox{\parbox{0.78\columnwidth}{\centering Balok aluminium\\gaya tarik $T=F_g-F_B$}}\\[2pt]
+$\Downarrow$\\[2pt]
+\fbox{\parbox{0.78\columnwidth}{\centering Load cell VALCOM VS2M-10N\\konversi gaya menjadi perubahan resistansi}}\\[2pt]
+$\Downarrow$\\[2pt]
+\fbox{\parbox{0.78\columnwidth}{\centering Jembatan Wheatstone\\keluaran diferensial $V_{\mathrm{diff}}$}}\\[2pt]
+$\Downarrow$\\[2pt]
+\fbox{\parbox{0.78\columnwidth}{\centering HX711\\penguatan 128 dan ADC 24-bit}}\\[2pt]
+$\Downarrow$\\[2pt]
+\fbox{\parbox{0.78\columnwidth}{\centering Kode digital\\kuantisasi dan konversi kode--tegangan}}\\[2pt]
+$\Downarrow$\\[2pt]
+\fbox{\parbox{0.78\columnwidth}{\centering Kalibrasi dua titik\\estimasi gaya tarik}}\\[2pt]
+$\Downarrow$\\[2pt]
+\fbox{\parbox{0.78\columnwidth}{\centering Estimasi gaya apung\\$F_{B,\mathrm{estimasi}}=T_{\mathrm{udara}}-T_{\mathrm{tercelup}}$}}
+\end{tabular}
+\caption{Rantai pengukuran instrumentasi yang dimodelkan untuk Model 1.}
+\label{fig:rantaiukur}
+\end{figure}
+
+Keluaran jembatan dimodelkan secara linear terhadap gaya tarik, yaitu
+\begin{equation}
+V_{\mathrm{diff}}=V_0+\frac{S_r V_{\mathrm{exc}}}{F_{\mathrm{FS}}}T,
+\label{eq:bridge}
+\end{equation}
+dengan $S_r$ keluaran terukur dalam V/V, $V_{\mathrm{exc}}$ tegangan eksitasi, $F_{\mathrm{FS}}$ kapasitas sensor, dan $V_0$ offset diferensial. Untuk nilai nominal $S_r=2$ mV/V, $V_{\mathrm{exc}}=5$ V, dan $F_{\mathrm{FS}}=10$ N, sensitivitas nominal menjadi 1 mV/N. Persamaan ini adalah pendekatan linier dari rated output load cell.
+
+HX711 dimodelkan pada kanal A dengan gain 128 dan laju keluaran 10 sampel/s. Rentang diferensial teoretisnya mengikuti $\pm0{,}5V_{\mathrm{AVDD}}/G$, sehingga pada $V_{\mathrm{AVDD}}=5$ V diperoleh $\pm19{,}53125$ mV. Jembatan dianggap seimbang secara ideal pada kondisi tanpa beban dan diberi eksitasi simetris 5 V. Dengan asumsi tersebut, tegangan common-mode diperkirakan $V_{\mathrm{CM}}=2{,}5$ V dan kedua masukan berada di sekitar $V_{\mathrm{CM}}\pm V_{\mathrm{diff}}/2$. Nilai common-mode ini bukan hasil pengukuran dan tidak membuktikan kompatibilitas rangkaian fisik. Rentang common-mode HX711 pada AVDD 5 V adalah sekitar 1,2--3,7 V; pemeriksaan matematis terhadap asumsi simetris menunjukkan bahwa rentang tersebut tidak terlampaui untuk sinyal model.
+
+Estimasi gaya apung diperoleh dari selisih dua pembacaan gaya tarik, yaitu $F_{B,\mathrm{estimasi}}=T_{\mathrm{udara}}-T_{\mathrm{tercelup}}$. Bias aditif yang sama pada kedua pembacaan akan saling menghilangkan, sedangkan bias yang berbeda menghasilkan galat $b_{\mathrm{udara}}-b_{\mathrm{tercelup}}$. Noise 50 nV RMS digunakan sebagai nilai tipikal masukan HX711 pada gain 128 dan 10 sampel/s; nilai tersebut hanya mewakili noise masukan ADC yang dirujuk datasheet, bukan noise gabungan load cell, jembatan, kabel, catu daya, dan lingkungan.
+
+\subsection{Parameter dan Sumber Model Instrumentasi}
+Tabel~\ref{tab:instrumen} memisahkan spesifikasi produsen, konfigurasi desain, hasil perhitungan, dan asumsi simulasi. Spesifikasi load cell mengacu pada halaman resmi seri VS2M, sedangkan karakteristik ADC mengacu pada datasheet HX711 \cite{VALCOM,HX711}. Parameter konfigurasi 5 V, gain 128, dan 10 sampel/s merupakan pilihan model yang berada dalam rentang operasi komponen, bukan bukti bahwa perangkat telah dirangkai.
+
+\begin{table*}[!t]
+\caption{Parameter dan Asumsi Model Instrumentasi}
+\label{tab:instrumen}
+\centering\footnotesize
+\begin{tabular}{p{0.19\textwidth}p{0.23\textwidth}p{0.23\textwidth}p{0.25\textwidth}}
+\toprule
+Kategori & Parameter & Nilai & Dasar penetapan\\
+\midrule
+Datasheet VALCOM & Kapasitas VS2M-10N & 10 N & Spesifikasi model VS2M \cite{VALCOM}\\
+Datasheet VALCOM & Rated output & $2$ mV/V $\pm0,25\%$ & Spesifikasi produsen \cite{VALCOM}\\
+Datasheet VALCOM & Zero balance & $\pm5\%$ R.O. & Spesifikasi produsen; R.O. ditafsirkan terhadap rated output \cite{VALCOM}\\
+Datasheet VALCOM & Eksitasi yang direkomendasikan & $\leq5$ V & Spesifikasi produsen \cite{VALCOM}\\
+Datasheet HX711 & Resolusi keluaran & 24-bit, komplemen dua & Datasheet HX711 \cite{HX711}\\
+Datasheet HX711 & Noise masukan tipikal & 50 nV RMS & Gain 128, RATE=0 (10 SPS) \cite{HX711}\\
+Konfigurasi desain & Eksitasi load cell dan AVDD/DVDD & 5 V & Asumsi konfigurasi simulasi\\
+Konfigurasi desain & Kanal dan gain & Kanal A, 128 & Pilihan model\\
+Konfigurasi desain & Laju data & 10 SPS & RATE=0\\
+Hasil perhitungan & Sensitivitas nominal & 1 mV/N & $(2$ mV/V$)(5$ V$)/(10$ N$)$\\
+Hasil perhitungan & Zero-balance maksimum & $\pm0,5$ mV & $5\%\times(2$ mV/V$)(5$ V$)$\\
+Hasil perhitungan & Rentang diferensial ADC & $\pm19,53125$ mV & $\pm0,5V_{\mathrm{AVDD}}/128$ pada AVDD 5 V\\
+Asumsi simulasi & Bias gaya dasar & 0,01 N & Skenario numerik, bukan spesifikasi sensor\\
+Asumsi simulasi & Sapuan bias diferensial & $-0,10$ hingga $+0,10$ N & Rentang skenario untuk analisis sensitivitas\\
+Asumsi simulasi & Noise tegangan & 50 nV RMS & Nilai tipikal ADC digunakan sebagai model noise masukan\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Asumsi Pemodelan}
+Asumsi yang digunakan adalah: (1) fluida diam, homogen, dan tidak termampatkan; (2) massa jenis fluida konstan; (3) benda kaku berbentuk balok sempurna; (4) benda tidak bersentuhan dengan dasar maupun dinding wadah, sehingga permukaan benda yang relevan dikelilingi fluida dan tidak terdapat gaya kontak penopang dari wadah; kondisi kontak tersebut berada di luar model ini dan dapat mengubah resultan gaya sebagaimana dibahas Lima \cite{lima2012}; (5) pengaruh viskositas dan tegangan permukaan diabaikan; (6) sistem berada dalam kesetimbangan statis; dan (7) gaya apung udara diabaikan sehingga berat awal pada Model 1 dianggap sebesar $mg$. Tekanan atmosfer digunakan sebagai tekanan referensi dan tidak dijumlahkan kembali ke dalam gaya apung yang dihitung dari tekanan ukur.
+
+\subsection{Batas Keberlakuan Model}
+Pada Model 1, untuk $h\leq0$ volume tercelup ditetapkan nol sehingga $F_B=0$. Untuk $0<h<H$, volume tercelup meningkat sebagai $Ah$ dan gaya apung meningkat linear terhadap kedalaman. Pada $h=H$, benda tepat tercelup seluruhnya; untuk $h>H$, volume tercelup dibatasi pada $AH$ sehingga gaya apung tetap konstan. Bentuk fungsi minimum-maksimum pada (\ref{eq:vdisp}) menerapkan ketiga kondisi tersebut.
+
+Pada Model 2, persamaan fraksi volume tercelup (\ref{eq:fraction}) berlaku untuk $0<\rho_o<\rho_f$, yaitu benda mengapung sebagian. Ketika $\rho_o=\rho_f$, model ideal memprediksi benda berada dalam keadaan netral dengan seluruh volumenya tercelup. Ketika $\rho_o>\rho_f$, persamaan tinggi tercelup tidak dapat ditafsirkan sebagai kondisi mengapung bebas karena rasio yang dihasilkan melebihi satu; benda akan tenggelam dalam model tanpa penopang tambahan. Oleh sebab itu, rentang 500--950 kg/m$^3$ dipilih agar seluruh titik variasi memenuhi syarat mengapung sebagian.
+
+\subsection{Verifikasi Perhitungan}
+Verifikasi dilakukan dengan memeriksa kesesuaian hasil numerik terhadap nilai analitis pada kondisi pencelupan penuh Model 1 dan kondisi mengapung Model 2. Selain itu, residu kesetimbangan gaya dihitung untuk setiap titik simulasi. Untuk Model 1, residu didefinisikan sebagai $r_1=T+F_B-F_g$, sedangkan untuk Model 2 sebagai $r_2=F_B-F_g$. Nilai residu mendekati nol menunjukkan bahwa persamaan kesetimbangan telah diterapkan secara konsisten dalam perhitungan.
+
+
+\section{Implementasi Program Python}
+Bagian ini menjelaskan bagian utama program yang digunakan untuk menghitung model Archimedes dan membangun simulasi pembacaan instrumentasi pada Model 1. Kode sumber lengkap tetap disediakan dalam direktori \texttt{src/} pada repositori. Potongan kode pada gambar merupakan cuplikan langsung dari berkas sumber tersebut; nomor baris mengacu pada berkas Python terkait. Program menggunakan Python dan NumPy untuk perhitungan numerik, sedangkan visualisasi data dilakukan menggunakan Gnuplot.
+
+\subsection{Parameter Fisika dan Fungsi Dasar}
+Parameter geometri, massa jenis, dan percepatan gravitasi didefinisikan pada berkas \texttt{model\_archimedes.py}. Luas alas dan volume balok dihitung dari dimensi yang sama untuk kedua model. Fungsi \texttt{volume\_tercelup()} membatasi kedalaman menggunakan operasi \texttt{clip}, sehingga volume perpindahan fluida tidak bernilai negatif dan tidak melebihi volume total balok. Fungsi \texttt{gaya\_apung()} menerapkan persamaan (\ref{eq:buoyancy}). Cuplikan implementasinya ditunjukkan pada Gambar~\ref{fig:code1}.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{kode_01_parameter_fisika.png}
+\caption{Cuplikan kode penetapan parameter geometri dan fungsi dasar perhitungan gaya apung dari \texttt{model\_archimedes.py}.}
+\label{fig:code1}
+\end{figure}
+
+\subsection{Implementasi Model 1 dan Model 2}
+Pada Model 1, program membentuk deret kedalaman dari 0 sampai 0,060 m dengan interval 0,001 m. Volume tercelup digunakan untuk menghitung gaya apung, sedangkan berat gravitasi aluminium dihitung dari massa jenis dan volume benda. Tegangan neraca ditentukan dari selisih berat gravitasi dan gaya apung, sesuai persamaan (\ref{eq:apparent}). Residu kesetimbangan dihitung sebagai pemeriksaan numerik. Pada Model 2, program memvariasikan massa jenis benda dari 500 sampai 950 kg/m$^3$, kemudian menghitung fraksi volume dan tinggi tercelup. Pemeriksaan syarat $0<\rho_o<\rho_f$ mencegah penggunaan persamaan benda mengapung pada rentang yang tidak sesuai. Implementasi kedua model ditunjukkan pada Gambar~\ref{fig:code2}.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{kode_02_model_archimedes.png}
+\caption{Cuplikan kode perhitungan Model 1 (benda ditahan neraca pegas) dan Model 2 (benda mengapung bebas).}
+\label{fig:code2}
+\end{figure}
+
+\subsection{Parameter Model Instrumentasi}
+Model instrumentasi hanya diterapkan pada Model 1 karena konfigurasi ini memiliki gaya penahan yang dapat direpresentasikan sebagai masukan load cell. Parameter acuan yang dimasukkan meliputi kapasitas load cell VALCOM VS2M-10N sebesar 10 N, keluaran terukur 2 mV/V, tegangan eksitasi 5 V, penguatan HX711 sebesar 128, dan laju keluaran 10 sampel/s. Sensitivitas nominal dihitung dari hasil kali keluaran terukur dan tegangan eksitasi dibagi kapasitas sensor. Nilai zero-balance dan noise mengikuti parameter acuan yang dibedakan dari asumsi skenario simulasi. Potongan definisi parameter dan perhitungan sensitivitas ditampilkan pada Gambar~\ref{fig:code3}.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{kode_03_parameter_sensor.png}
+\caption{Cuplikan kode parameter acuan load cell dan model sensitivitas tegangan terhadap gaya.}
+\label{fig:code3}
+\end{figure}
+
+\subsection{Konversi ADC dan Kalibrasi}
+Tegangan diferensial keluaran jembatan sensor dipetakan ke kode digital bertanda 24-bit sesuai rentang masukan yang dimodelkan untuk HX711 pada penguatan 128. Fungsi konversi membatasi kode pada nilai minimum dan maksimum ADC. Fungsi kalibrasi dua titik menggunakan kode pada kondisi nol dan gaya referensi untuk memperoleh estimasi gaya. Prosedur tersebut merupakan simulasi matematis konversi dan kalibrasi, bukan proses kalibrasi perangkat keras yang benar-benar dilakukan. Cuplikan fungsi konversi dan kalibrasi ditunjukkan pada Gambar~\ref{fig:code4}.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{kode_04_adc_kalibrasi.png}
+\caption{Cuplikan kode kuantisasi ADC 24-bit, konversi kode ke tegangan, dan kalibrasi dua titik.}
+\label{fig:code4}
+\end{figure}
+
+\subsection{Simulasi Pembacaan, Noise, dan Bias}
+Gaya teoritis dari Model 1 terlebih dahulu dikonversi menjadi tegangan jembatan, kemudian menjadi kode ADC dan estimasi gaya setelah kalibrasi. Program juga membentuk skenario zero-balance, toleransi sensitivitas, bias, dan noise. Noise dibangkitkan menggunakan generator bilangan acak dengan seed tetap agar hasil simulasi dapat direproduksi. Nilai bias gaya sebesar 0,01 N merupakan asumsi skenario, bukan spesifikasi pabrikan. Demikian pula, noise 50 nV RMS merupakan nilai tipikal acuan HX711 pada penguatan 128 dan 10 sampel/s, bukan hasil pengukuran sistem sensor secara keseluruhan. Cuplikan proses pembangkitan data pembacaan dan noise ditampilkan pada Gambar~\ref{fig:code5}.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{kode_05_simulasi_noise.png}
+\caption{Cuplikan kode simulasi pembacaan gaya, kalibrasi, bias, dan noise dengan seed tetap.}
+\label{fig:code5}
+\end{figure}
+
+\subsection{Ekspor Data dan Batas Implementasi}
+Hasil perhitungan disimpan dalam berkas CSV agar dapat diperiksa kembali dan digunakan oleh skrip Gnuplot. Skrip \texttt{simulasi\_archimedes.py} menghasilkan tabel Model 1 dan Model 2, sedangkan \texttt{run\_instrumentasi.py} menjalankan pembentukan data instrumentasi serta skrip visualisasinya. Dengan demikian, Python digunakan untuk komputasi dan pengolahan data, sementara Gnuplot digunakan untuk menghasilkan grafik. Simulasi instrumentasi tidak mengendalikan load cell atau HX711 secara fisik; tidak ada akuisisi data, kalibrasi perangkat keras, maupun validasi eksperimental dalam penelitian ini.
+
+\section{Hasil dan Pembahasan}
+\subsection{Model 1: Gaya Apung dan Berat Semu}
+Gaya apung meningkat sebanding dengan kedalaman sisi bawah balok selama benda belum tercelup seluruhnya. Ketika $h$ mencapai tinggi balok 0,0400 m, seluruh volume balok telah tercelup sehingga volume fluida yang dipindahkan mencapai 0,0002000 m$^3$. Setelah kondisi tersebut, gaya apung tidak bertambah meskipun kedalaman bertambah, karena volume benda yang tercelup tetap.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{grafik_1_gaya_apung_vs_kedalaman.png}
+\caption{Hubungan gaya apung pada balok aluminium dengan kedalaman sisi bawah balok.}
+\label{fig:fb}
+\end{figure}
+
+Gambar~\ref{fig:fb} memperlihatkan kenaikan gaya apung hingga sekitar 1,958 N, kemudian kurva menjadi konstan setelah pencelupan penuh. Berat gravitasi aluminium tetap sebesar 5,296 N. Berdasarkan (\ref{eq:apparent}), pembacaan neraca berkurang seiring kenaikan gaya apung.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{grafik_2_berat_semu_vs_kedalaman.png}
+\caption{Perubahan pembacaan neraca pegas atau berat semu terhadap kedalaman pencelupan.}
+\label{fig:apparent}
+\end{figure}
+
+Gambar~\ref{fig:apparent} menunjukkan pembacaan neraca menurun dari 5,296 N pada kondisi belum tercelup menjadi 3,338 N setelah balok tercelup penuh. Penurunan ini tidak berarti massa maupun berat gravitasi benda berkurang. Gaya gravitasi tetap 5,296 N; yang berkurang adalah gaya penahan ke atas yang harus diberikan neraca karena sebagian berat benda ditopang oleh gaya apung air.
+
+Tabel~\ref{tab:model1} menyajikan beberapa titik kedalaman terpilih. Pada $h=0,0100$ m, gaya apung sebesar 0,4895 N dan pembacaan neraca sebesar 4,806 N. Pada $h=0,0400$ m dan $h=0,0600$ m, gaya apung sama, yaitu 1,958 N, sehingga pembacaan neraca tetap 3,338 N.
+
+\begin{table}[!t]
+\caption{Hasil Model 1 pada Kedalaman Terpilih}
+\label{tab:model1}
+\centering
+\footnotesize
+\begin{tabular}{ccc}
+\toprule
+$h$ (cm) & $F_B$ (N) & $T=W_{\mathrm{semu}}$ (N)\\
+\midrule
+0,000 & 0,000 & 5,296\\
+1,000 & 0,4895 & 4,806\\
+2,000 & 0,9789 & 4,317\\
+4,000 & 1,958 & 3,338\\
+6,000 & 1,958 & 3,338\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Interpretasi Kuantitatif Kemiringan Model 1}
+Untuk $0<h<H$, persamaan gaya apung dapat ditulis sebagai $F_B=\rho_f gAh$. Dengan demikian, kemiringan kurva gaya apung terhadap kedalaman adalah
+\begin{equation}
+\frac{dF_B}{dh}=\rho_f gA=48{,}95\ \mathrm{N/m}.
+\label{eq:slope}
+\end{equation}
+Nilai tersebut setara dengan kenaikan gaya apung sekitar 0,4895 N untuk setiap kenaikan kedalaman 1 cm selama balok belum tercelup penuh. Setelah $h\geq H$, volume tercelup tidak bertambah sehingga kemiringan kurva menjadi nol. Kemiringan ini merupakan konsekuensi langsung dari luas penampang dan massa jenis fluida yang dipertahankan konstan.
+
+\subsection{Model 2: Benda Mengapung Bebas}
+Untuk benda mengapung bebas, fraksi volume tercelup berbanding lurus dengan perbandingan massa jenis benda terhadap massa jenis air. Oleh karena itu, semakin besar massa jenis benda dalam rentang yang ditinjau, semakin besar bagian volumenya yang harus tercelup agar gaya apung sama dengan berat benda.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{grafik_3_persentase_tercelup_vs_massa_jenis.png}
+\caption{Persentase volume tercelup sebagai fungsi massa jenis benda pada Model 2.}
+\label{fig:percent}
+\end{figure}
+
+Gambar~\ref{fig:percent} menunjukkan kenaikan persentase volume tercelup dari 50,09\% pada massa jenis 500 kg/m$^3$ menjadi 95,17\% pada 950 kg/m$^3$. Kurva tersebut merupakan hubungan parametrik berdasarkan persamaan kesetimbangan, bukan hasil pengujian terhadap sepuluh material polipropilena yang berbeda.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{grafik_4_tinggi_tercelup_vs_massa_jenis.png}
+\caption{Tinggi tercelup balok sebagai fungsi massa jenis benda pada Model 2.}
+\label{fig:height}
+\end{figure}
+
+Gambar~\ref{fig:height} memperlihatkan tinggi tercelup meningkat secara linear terhadap massa jenis benda. Untuk SABIC PPcompound 5521 dengan massa jenis nominal 900 kg/m$^3$, persentase volume tercelup adalah 90,16\% dan tinggi tercelup 3,606 cm. Dengan tinggi total balok 4,000 cm, bagian yang berada di atas permukaan air adalah sekitar 0,3935 cm.
+
+\begin{table}[!t]
+\caption{Hasil Variasi Parametrik Model 2}
+\label{tab:model2}
+\centering
+\footnotesize
+\begin{tabular}{ccc}
+\toprule
+$\rho_o$ (kg/m$^3$) & Volume tercelup (\%) & $h_{\mathrm{sub}}$ (cm)\\
+\midrule
+500 & 50,09 & 2,004\\
+550 & 55,10 & 2,204\\
+600 & 60,11 & 2,404\\
+650 & 65,12 & 2,605\\
+700 & 70,13 & 2,805\\
+750 & 75,13 & 3,005\\
+800 & 80,14 & 3,206\\
+850 & 85,15 & 3,406\\
+900 & 90,16 & 3,606\\
+950 & 95,17 & 3,807\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Aluminium dengan massa jenis 2700 kg/m$^3$ tidak memenuhi syarat mengapung bebas karena massa jenisnya lebih besar daripada massa jenis air. Untuk balok aluminium pada geometri yang digunakan, gaya berat lebih besar daripada gaya apung maksimum. Oleh sebab itu, aluminium tidak dimasukkan sebagai titik pada kurva kesetimbangan benda mengapung.
+
+\subsection{Hasil Simulasi Model Instrumentasi}
+\subsubsection{Tegangan Jembatan terhadap Kedalaman}
+Gambar~\ref{fig:instvolt} memperlihatkan tegangan diferensial jembatan yang dihitung dari gaya tarik neraca. Ketika balok belum tercelup, gaya tarik sebesar 5,295591 N menghasilkan tegangan 5,295591 mV. Setelah balok tercelup penuh, gaya tarik turun menjadi 3,337778 N dan tegangan menjadi 3,337778 mV. Perubahan tegangan sebesar 1,957813 mV mengikuti sensitivitas nominal 1 mV/N. Tren menurun terjadi karena gaya apung air mengurangi gaya yang diteruskan ke load cell, bukan karena berat gravitasi balok berubah.
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{instrumentasi_01_tegangan_vs_kedalaman.png}
+\caption{Tegangan diferensial jembatan hasil perhitungan terhadap kedalaman balok.}
+\label{fig:instvolt}
+\end{figure}
+
+\subsubsection{Perbandingan Gaya Apung Teoretis dan Simulatif}
+Gambar~\ref{fig:instfb} membandingkan gaya apung teoretis dari model Archimedes dengan estimasi yang diperoleh melalui pemetaan tegangan, kuantisasi ADC, dan kalibrasi ideal. Kedua kurva hampir berimpit pada 61 titik kedalaman. Pada pencelupan penuh, gaya apung teoretis sebesar 1,957813335 N, sedangkan estimasi simulatif sebesar 1,957814810 N. Selisih maksimum absolut pada seluruh titik CSV adalah sekitar \num{1.64e-06} N. Selisih kecil tersebut berasal dari pembulatan kode digital dan pemetaan kembali kode ke tegangan; hal ini merupakan verifikasi internal model, bukan hasil uji sensor.
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{instrumentasi_02_gaya_apung_teori_simulatif.png}
+\caption{Perbandingan gaya apung teoretis dan estimasi simulatif setelah konversi ADC.}
+\label{fig:instfb}
+\end{figure}
+
+\subsubsection{Pengaruh Common-Mode dan Differential Bias}
+Gambar~\ref{fig:instbias} menggunakan 41 nilai bias asumsi dari $-0,10$ sampai $+0,10$ N. Untuk bias common-mode, bias yang sama ditambahkan pada pembacaan udara dan tercelup sehingga galat selisih secara numerik berada pada orde $10^{-16}$ N (maksimum absolut dari CSV: \num{4.44e-16} N). Untuk bias diferensial, bias hanya diberikan pada pembacaan tercelup; galat berubah berlawanan tanda terhadap bias dan mencapai magnitudo 0,10 N pada kedua ujung rentang. Hasil ini mengikuti persamaan galat $e=b_{\mathrm{udara}}-b_{\mathrm{tercelup}}$. Nilai bias tersebut adalah skenario analisis, bukan karakteristik yang diklaim berasal dari datasheet.
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{instrumentasi_03_pengaruh_bias.png}
+\caption{Galat estimasi gaya apung akibat bias common-mode dan differential bias pada skenario simulasi.}
+\label{fig:instbias}
+\end{figure}
+
+\subsubsection{Kestabilan Pembacaan dengan Noise}
+Gambar~\ref{fig:instnoise} menampilkan 200 sampel gaya pada kondisi balok tercelup penuh. Dari CSV, nilai rata-rata sampel adalah 3.337778270 N, simpangan baku sampel \num{4.52e-5} N, nilai minimum 3.337636988 N, dan maksimum 3.337914056 N. Noise tipikal masukan HX711 sebesar 50 nV RMS, jika dibagi sensitivitas nominal 1 mV/N, setara dengan sekitar 50 $\mu$N RMS pada model linier. Simpangan baku sampel yang diperoleh tidak harus sama persis karena jumlah sampel terbatas, proses kuantisasi, dan realisasi acak dengan seed tetap. Sampel ini adalah data buatan komputer, bukan rekaman waktu dari perangkat nyata; label 10 SPS menunjukkan laju data yang diasumsikan.
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{instrumentasi_04_kestabilan_noise.png}
+\caption{Dua ratus sampel gaya simulatif pada kondisi pencelupan penuh dengan model noise masukan ADC.}
+\label{fig:instnoise}
+\end{figure}
+
+\subsubsection{Pengaruh Kalibrasi Dua Titik}
+Gambar~\ref{fig:instcal} membandingkan gaya teoretis, hasil sebelum kalibrasi, dan hasil setelah kalibrasi dua titik. Skenario ini menggabungkan zero-balance maksimum $+0,5$ mV dan rated output pada batas toleransi $+0,25\%$. Pada kondisi udara, pembacaan sebelum kalibrasi adalah 5.808830 N dibandingkan nilai teoretis 5.295591 N; setelah kalibrasi menjadi 5.295590 N. Pada pencelupan penuh, pembacaan sebelum kalibrasi adalah 3.846123 N, sedangkan setelah kalibrasi menjadi 3.337779 N dibandingkan nilai teoretis 3.337778 N. Kalibrasi dua titik menggunakan kode pada 0 N dan 10 N dari model sensor yang sama, sehingga mengoreksi offset dan skala pada skenario yang dibangun. Hasil ini tidak mewakili kalibrasi fisik yang dilakukan pada perangkat.
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{instrumentasi_05_sebelum_sesudah_kalibrasi.png}
+\caption{Perbandingan gaya teoretis, pembacaan sebelum kalibrasi, dan pembacaan setelah kalibrasi dua titik.}
+\label{fig:instcal}
+\end{figure}
+
+\subsubsection{Verifikasi dan Batas Ketidakpastian}
+Verifikasi hubungan gaya--tegangan dilakukan dengan memeriksa sensitivitas nominal 1 mV/N dan rentang tegangan keluaran 3,338--5,296 mV. Rentang tersebut berada di dalam rentang diferensial teoretis HX711 sebesar $\pm19,53125$ mV, sehingga model tidak mengalami saturasi pada kondisi yang dihitung. Verifikasi common-mode menggunakan asumsi jembatan simetris menghasilkan tegangan masukan di sekitar 2,5 V, yang berada dalam batas common-mode HX711 pada AVDD 5 V. Pemeriksaan ini hanya pemeriksaan matematis terhadap asumsi rangkaian.
+
+Kalibrasi dua titik memulihkan pembacaan dalam skenario offset dan toleransi yang ditentukan, sedangkan analisis bias memperlihatkan bahwa selisih dua pembacaan menghilangkan komponen bias yang sama. Noise simulatif menghasilkan simpangan baku sampel sekitar \num{4.52e-5} N pada 200 sampel. Nilai tersebut tidak dapat ditafsirkan sebagai ketidakpastian total sistem. Datasheet HX711 memberikan noise masukan tipikal ADC pada kondisi gain dan laju tertentu, bukan noise keseluruhan rantai pengukuran. Kontribusi noise load cell, ketidakstabilan eksitasi, resistor jembatan, kabel, gangguan elektromagnetik, drift termal, pemasangan mekanis, dan ketidakpastian kalibrasi belum dikuantifikasi. Oleh karena itu, ketidakpastian gabungan tidak dihitung.
+
+\subsection{Perbandingan Kedua Model}
+Kedua model memperlihatkan penerapan prinsip Archimedes pada kondisi batas yang berbeda. Model 1 menggambarkan benda yang tidak bebas bergerak karena ditahan neraca pegas. Gaya apung mengurangi tegangan neraca, tetapi tidak mengubah berat gravitasi benda. Model 2 menggambarkan benda yang bebas mengapung sehingga posisi kesetimbangannya ditentukan oleh kesamaan gaya apung dan berat benda. Dengan demikian, Model 1 meninjau perubahan gaya penahan eksternal, sedangkan Model 2 meninjau perubahan volume tercelup yang diperlukan untuk mencapai kesetimbangan.
+
+\subsection{Verifikasi Komputasional dan Lima Temuan Utama}
+Nilai analitis gaya apung maksimum pada Model 1 adalah 1,958 N. Berat gravitasi balok aluminium adalah 5,296 N dan tegangan minimum neraca pegas adalah 3,338 N. Untuk Model 2 pada massa jenis 900 kg/m$^3$, fraksi volume tercelup adalah 90,16\% dan tinggi tercelup adalah 0,03606 m. Hasil perhitungan Python sesuai dengan nilai analitis tersebut.
+
+Residu kesetimbangan maksimum pada Model 1 berada pada orde $10^{-15}$ N, sedangkan pada Model 2 berada pada orde $10^{-16}$ N. Nilai tersebut menunjukkan kesesuaian persamaan kesetimbangan pada presisi numerik komputasi. Residu yang kecil tidak dapat diperlakukan sebagai bukti kesesuaian dengan kondisi nyata, karena tidak terdapat data eksperimen sebagai pembanding.
+
+Lima temuan utama penelitian adalah: (1) gaya apung bertambah sebanding dengan kedalaman selama balok belum tercelup penuh; (2) setelah seluruh balok tercelup, gaya apung mencapai nilai konstan sekitar 1,958 N; (3) pembacaan neraca pegas aluminium turun dari sekitar 5,296 N menjadi 3,338 N tanpa perubahan berat gravitasi benda; (4) pada benda mengapung, peningkatan massa jenis menghasilkan peningkatan persentase dan tinggi pencelupan; dan (5) balok SABIC PPcompound 5521 pada massa jenis nominal 900 kg/m$^3$ tercelup sekitar 90,16\% dengan tinggi tercelup 3,606 cm.
+
+\subsection{Keterbatasan}
+Penelitian ini terbatas pada model statis dan geometri balok ideal. Pengaruh viskositas, tegangan permukaan, ketidakhomogenan fluida, variasi temperatur, serta gaya apung udara diabaikan. Nilai massa jenis material merupakan nilai referensi/nominal yang digunakan dalam model. Tidak dilakukan pengukuran laboratorium, sehingga hasil belum divalidasi secara eksperimental. Pengembangan berikutnya dapat dilakukan melalui pengukuran gaya pada neraca pegas untuk beberapa kedalaman pencelupan, pengukuran dimensi balok dan massa jenis fluida, serta pengamatan tinggi tercelup pada benda yang mengapung. Setiap kondisi pengukuran perlu diulang, alat ukur dikalibrasi, dan ketidakpastian pembacaan dicatat. Benda harus dijaga agar tidak menyentuh dasar atau dinding wadah. Data eksperimen tersebut selanjutnya dapat dibandingkan dengan prediksi model untuk melakukan validasi eksperimental. Model instrumentasi juga merupakan model matematis: rated output, zero-balance, dan noise diambil dari spesifikasi tipikal/datasheet, sedangkan catu 5 V, penguatan 128, laju 10 SPS, jembatan simetris, common-mode 2,5 V, dan skenario bias merupakan konfigurasi atau asumsi simulasi. Tidak ada pengujian sambungan VALCOM--HX711, pemeriksaan common-mode pada perangkat, akuisisi data, maupun kalibrasi perangkat keras. Noise 50 nV RMS hanya mewakili nilai tipikal masukan ADC dan tidak mencakup keseluruhan rantai sensor. Karena karakteristik noise dan ketidakpastian komponen lain belum tersedia, ketidakpastian total sistem tidak dapat ditetapkan.
+
+\section{Kesimpulan}
+Penelitian ini telah menyusun dua model statis untuk menganalisis gaya apung dan berat semu berdasarkan prinsip Archimedes. Pada Model 1, gaya apung balok aluminium meningkat seiring kedalaman hingga mencapai 1,958 N saat balok tercelup penuh. Akibatnya, pembacaan neraca pegas turun dari 5,296 N menjadi 3,338 N. Penurunan tersebut merupakan penurunan gaya penahan yang terbaca pada neraca, bukan penurunan massa atau berat gravitasi benda. Pada Model 2, massa jenis benda menentukan fraksi dan tinggi volume yang tercelup. Balok SABIC PPcompound 5521 dengan massa jenis nominal 900 kg/m$^3$ memiliki volume tercelup 90,16\% dan tinggi tercelup 3,606 cm. Variasi massa jenis 500--950 kg/m$^3$ merupakan variasi parametrik matematis. Hasil Python konsisten dengan perhitungan analitis dan residu kesetimbangan mendekati nol. Namun, karena penelitian tidak melibatkan pengujian laboratorium, kesimpulan dibatasi pada konsistensi model matematis dan komputasional. Pada pengembangan instrumentasi Model 1, gaya tarik dipetakan ke tegangan jembatan dengan sensitivitas nominal 1 mV/N dan dikonversi menjadi kode digital bertanda 24-bit menggunakan model HX711. Data CSV menunjukkan perubahan tegangan diferensial 1,958 mV antara kondisi udara dan pencelupan penuh, serta kesesuaian gaya apung simulatif dengan nilai teoretis hingga galat maksimum sekitar \num{1.64e-06} N. Kalibrasi dua titik mengurangi galat pada skenario zero-balance dan toleransi rated output yang dimodelkan. Bias common-mode yang sama pada dua pembacaan saling menghilangkan, sedangkan bias diferensial menghasilkan galat hingga 0,10 N pada rentang asumsi. Simulasi noise 200 sampel menghasilkan simpangan baku sekitar \num{4.52e-05} N. Temuan tersebut menunjukkan konsistensi matematis rantai pengukuran yang diasumsikan, bukan kinerja perangkat keras. Validasi eksperimental, pemeriksaan kompatibilitas listrik, dan penentuan ketidakpastian total masih diperlukan.
+
+\begin{thebibliography}{00}
+\bibitem{openstax}
+W. Moebs, S. J. Ling, and J. Sanny, ``14.4 Archimedes' Principle and Buoyancy,'' in \emph{University Physics Volume 1}. Houston, TX, USA: OpenStax, 2016. [Online]. Available: \url{https://openstax.org/books/university-physics-volume-1/pages/14-4-archimedes-principle-and-buoyancy}.
+
+\bibitem{OIML}
+International Organization of Legal Metrology, \emph{OIML R 49-2: Water Meters Intended for the Metering of Cold Potable Water---Part 2: Test Methods}, 2004, Table F.1. [Online]. Available: \url{https://www.oiml.org/en/files/pdf_r/r049-2-e04.pdf}.
+
+\bibitem{SABIC}
+SABIC, ``SABIC\textsuperscript{\textregistered} PPcompound 5521,'' [Online]. Available: \url{https://www.sabic.com/ar/products/polymers/polypropylene-pp/sabic-ppcompound}.
+
+\bibitem{depaiva2019}
+E. De Paiva, ``A simplified description of bodies floating in the water,'' \emph{Revista Brasileira de Ensino de Física}, vol. 41, no. 4, Art. no. e20190066, 2019, doi: 10.1590/1806-9126-RBEF-2019-0066.
+
+\bibitem{naylor2022}
+D. Naylor and S. S. H. Tsai, ``Archimedes' principle with surface tension effects in undergraduate fluid mechanics,'' \emph{International Journal of Mechanical Engineering Education}, vol. 50, no. 3, pp. 749--763, 2022, doi: 10.1177/03064190211055431.
+
+\bibitem{lima2012}
+F. M. S. Lima, ``Using surface integrals for checking Archimedes' law of buoyancy,'' \emph{European Journal of Physics}, vol. 33, no. 1, pp. 101--113, 2012, doi: 10.1088/0143-0807/33/1/009.
+
+\bibitem{VALCOM}
+VALCOM Co., Ltd., ``S Type Load Cell (Overload Protection): VS2M Series,'' spesifikasi produk, [Online]. Available: \url{https://www.valcom.co.jp/english/product/lc/vs2m/}. Diakses 14 Desember 2026.
+
+\bibitem{HX711}
+Avia Semiconductor, ``HX711: 24-Bit Analog-to-Digital Converter (ADC) for Weigh Scales,'' datasheet, versi 2.0, khususnya Tabel 2 dan bagian karakteristik masukan analog. [Online]. Available: \url{https://dfimg.dfrobot.com/enshop/image/data/SEN0160/hx711_english.pdf}. Diakses 14 Desember 2026.
+
+\end{thebibliography}
+
+\end{document}
